@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>In-App Notification Test</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; }
+        #notifications { border: 1px solid #ccc; padding: 10px; height: 300px; overflow-y: scroll; }
+        .notification { padding: 10px; border-bottom: 1px solid #eee; }
+        .notification:last-child { border-bottom: none; }
+        .timestamp { color: #888; font-size: 0.8em; }
+    </style>
+</head>
+<body>
+    <h1>In-App Notifications</h1>
+    <p>Status: <span id="status">Disconnected</span></p>
+    <div>
+        <label for="userId">User ID:</label>
+        <input type="text" id="userId" value="user123">
+        <button onclick="connect()">Connect</button>
+    </div>
+    
+    <h3>Received Notifications:</h3>
+    <div id="notifications"></div>
+
+    <script src="https://cdn.socket.io/4.7.4/socket.io.min.js"></script>
+    <script>
+        let socket;
+
+        function connect() {
+            const userId = document.getElementById('userId').value;
+            if (socket) socket.disconnect();
+
+            // Connect to the backend
+            socket = io('http://localhost:3000', {
+                query: { userId }
+            });
+
+            socket.on('connect', () => {
+                document.getElementById('status').innerText = 'Connected as ' + userId;
+                document.getElementById('status').style.color = 'green';
+                addLog('System', 'Connected to WebSocket server');
+            });
+
+            socket.on('disconnect', () => {
+                document.getElementById('status').innerText = 'Disconnected';
+                document.getElementById('status').style.color = 'red';
+                addLog('System', 'Disconnected from server');
+            });
+
+            // Listen for 'notification' events
+            socket.on('notification', (data) => {
+                console.log('Notification received:', data);
+                addLog('In-App', JSON.stringify(data, null, 2));
+            });
+        }
+
+        function addLog(source, message) {
+            const div = document.createElement('div');
+            div.className = 'notification';
+            div.innerHTML = `<span class="timestamp">[${new Date().toLocaleTimeString()}]</span> <strong>${source}:</strong> <pre>${message}</pre>`;
+            const container = document.getElementById('notifications');
+            container.prepend(div);
+        }
+    </script>
+</body>
+</html>
